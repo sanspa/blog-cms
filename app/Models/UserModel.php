@@ -150,4 +150,24 @@ class UserModel
     {
         return password_verify($password, $hash);
     }
+
+    /**
+     * Verifikasi kredensial login
+     * 
+     * @return array/false User data jika valid, false jika invalid
+     */
+    public function verifyCredentials(string $email, string $password): array|false
+    {
+        $user = $this->findByEmail($email);
+
+        if ($user === false) {
+            return false;
+        }
+
+        if (!$this->verifyPassword($password, $user['password_hash'])) {
+            return false;
+        }
+
+        return $user;
+    }
 }

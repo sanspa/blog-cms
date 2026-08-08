@@ -26,7 +26,9 @@ class AuthController
      */
     public function showRegisterForm(): void
     {
+        
         $pageTitle = 'Register';
+        $csrfToken = SessionHelper::generateCsrfToken();
         $errors = SessionHelper::getFlash('register_errors', []);
         $oldInput = SessionHelper::getFlash('register_old_input', []);
         $flashMessage = SessionHelper::getFlash('flas_message');

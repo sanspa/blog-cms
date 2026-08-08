@@ -23,10 +23,19 @@
     </style>
 </head>
 <body>
-    <nav>
+     <nav>
         <a href="/">Home</a>
-        <a href="/register">Register</a>
-        <a href="/login">Login</a>
+        <?php if (\App\Core\SessionHelper::isAuthenticated()): ?>
+            <a href="/dashboard">Dashboard</a>
+            <form method="POST" action="/logout" style="display:inline;">
+                <input type="hidden" name="_csrf_token"
+                       value="<?= htmlspecialchars(\App\Core\SessionHelper::generateCsrfToken()) ?>">
+                <button type="submit" style="background:none;border:none;color:#2563eb;cursor:pointer;text-decoration:underline;padding:0;font-size:inherit;">Logout</button>
+            </form>
+        <?php else: ?>
+            <a href="/register">Register</a>
+            <a href="/login">Login</a>
+        <?php endif; ?>
     </nav>
 
     <?php if (!empty($flashMessage)): ?>

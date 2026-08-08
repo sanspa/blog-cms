@@ -11,9 +11,13 @@ $authController = new AuthController($db);
 
 // Authentication routes
 $router->get('/register', fn() => $authController->ShowRegistrationForm());
-$router->post('/register', fn() => $authController->handleRegister());
+$router->post('/register', function() use ($authController){
+    $result = $authController->handleRegister();
+    header('Location: ' . $result['redirect']);
+    exit;
+});
 
 // Home page (placeholder)
 $router->get('/', function () {
-    echo '<h1>Blog CMS</h1><p>Welcome! <a href="/register">Register</a> or <a href="/login">Login</a></p>';
+    echo '<h1>Blog CMS</h1><p>Welcome! Bolg CMS<a href="/register">Register</a> or <a href="/login">Login</a></p>';
 });

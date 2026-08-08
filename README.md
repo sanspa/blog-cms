@@ -42,8 +42,3 @@ Development Roadmap:
 - [x] Sprint 2: User Model & Registration
 - [ ] Sprint 3: Login, Logout & Session Management
 
-**Commit:**
-
-```bash  
-git add README.md  
-git commit -m "docs: update README with Sprint 2 features and migration instructions"  

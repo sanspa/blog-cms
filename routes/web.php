@@ -10,7 +10,7 @@ use App\Controllers\AuthController;
 $authController = new AuthController($db);
 
 // Authentication routes
-$router->get('/register', fn() => $authController->ShowRegistrationForm());
+$router->get('/register', fn() => $authController->showRegisterForm());
 $router->post('/register', function() use ($authController){
     $result = $authController->handleRegister();
     header('Location: ' . $result['redirect']);

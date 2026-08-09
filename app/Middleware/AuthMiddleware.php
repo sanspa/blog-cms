@@ -25,7 +25,7 @@ class AuthMiddleware
         SessionHelper::start();
 
         if(!SessionHelper::isAuthenticated()) {
-            SessionHelper::flash('flash message', 'Silakan login terlebih dahulu');
+            SessionHelper::flash('flash_message', 'Silakan login terlebih dahulu');
             return ['redirect' => '/login'];
         }
 

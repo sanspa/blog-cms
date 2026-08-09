@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 /**
  * Memuat variabel dari file .env
@@ -28,6 +29,13 @@ function env(string $key, mixed $default=null): mixed
             }
         }
         return $env[$key] ?? $default;
+}
+
+function csrf_field(): string
+{
+    require_once __DIR__.'/../app/Core/SessionHelper.php';
+    $token = \App\Core\SessionHelper::generateCsrfToken();
+    return '<input type="hidden" name="_csrf_token" value="' . htmlspecialchars($token) . '">';
 }
 
 return [

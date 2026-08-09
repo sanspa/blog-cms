@@ -146,5 +146,50 @@ class UserModelTest extends TestCase
         $this->assertContains('Username hanya boleh huruf, angka, dan underscore', $result['errors']);
     }
 
+
+    // ──────────────────────────────────────────
+    // TEST 10: verifyCredentials Berhasil dengan Kredensial Valid
+    // ──────────────────────────────────────────
+    public function test_verify_credentials_return_user_with_valid_credentials(): void
+    {
+        $this->userModel->register('login_user', 'login@example.com', 'CorrectPass123');
+
+        //Act
+        $user = $this->userModel->verifyCredentials('login@example.com', 'CorrectPass123');
+
+        //Assert
+        $this->assertIsArray($user);
+        $this->assertEquals('login_user', $user['username']);
+        $this->assertEquals('login@example.com', $user['email']);
+
+    }
+
+    // ──────────────────────────────────────────
+    // TEST 11: verifyCredentials Return False dengan Password Salah
+    // ──────────────────────────────────────────
+    public function test_verify_credentials_returns_false_with_wrong_password(): void
+    {
+        // Arrange
+        $this->userModel->register('login_user2', 'login2@example.com', 'CorrectPass123');
+
+        // Act
+        $result = $this->userModel->verifyCredentials('login2@example.com', 'WrongPassword999');
+
+        // Assert
+        $this->assertFalse($result);
+    }
+
+    // ──────────────────────────────────────────
+    // TEST 12: verifyCredentials Return False dengan Email Tidak Ada
+    // ──────────────────────────────────────────
+    public function test_verify_credentials_returns_false_with_nonexistent_email(): void
+    {
+        $result = $this->userModel->verifyCredentials('ghost@example.com', 'AnyPassword123');
+
+        $this->assertFalse($result);
+    }
+
+    
+
 }
 

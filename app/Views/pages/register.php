@@ -19,6 +19,8 @@ ob_start();
 <?php endif; ?>
 
 <form method="POST" action="/register">
+    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrfToken ?? \App\Core\SessionHelper::generateCsrfToken()) ?>">
+
     <div class="form-group">
         <label for="username">Username</label>
         <input type="text" id="username" name="username"

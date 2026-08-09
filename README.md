@@ -14,6 +14,12 @@ A lightweight blog content management system built with vanilla PHP, MySQL, and 
 - Duplicate detection (email & username uniqueness)
 - Flash messages with PRG pattern
 - XSS prevention on all user output
+- Login/logout with secure session management
+- Session fixation prevention (regenerate ID after login)
+- AuthMiddleware for route protection
+- CSRF token protection on all forms
+- Secure cookie configuration (httponly, samesite)
+- Flash messages system
 
 ## Requirements
 
@@ -40,5 +46,6 @@ Development Roadmap:
 
 - [x] Sprint 1: Project Foundation
 - [x] Sprint 2: User Model & Registration
-- [ ] Sprint 3: Login, Logout & Session Management
+- [x] Sprint 3: Login, Session Management & Middleware
+- [ ] Sprint 4: CRUD Posts
 

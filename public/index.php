@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 use App\Core\App;
 use App\Core\Database;
-
-//Start session untuk flash messages
-if(session_status() === PHP_SESSION_NONE){
-    session_start();
-}
+use App\Core\SessionHelper;
 
 //Autoload
 require_once __DIR__. '/../vendor/autoload.php';
+
+//Start session dengan konfigurasi aman
+SessionHelper::start();
 
 //load config
 $config = require __DIR__. '/../config/database.php';

@@ -61,8 +61,8 @@ class AuthorMiddlewareTest extends TestCase
         $_SESSION['email'] = 'owner@test.com';
         $savedPostId = $this->postModel->findById($this->ownedPostId);
 
-         $result = AuthorMiddleware::handle($this->ownedPostId, $this->postModel);
-         $this->assertEquals($savedPostId['user_id'], $this->ownerId);
+        $result = AuthorMiddleware::handle($this->ownedPostId, $this->postModel);
+        $this->assertEquals($savedPostId['user_id'], $this->ownerId);
         $this->assertNull($result);
     }
 
@@ -71,7 +71,7 @@ class AuthorMiddlewareTest extends TestCase
         $_SESSION['user_id'] = $this->otherUserId;
         $_SESSION['username'] = 'other';
         $_SESSION['email'] = 'other@test.com';
-        
+
 
         $result = AuthorMiddleware::handle($this->ownedPostId);
 

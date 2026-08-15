@@ -27,12 +27,15 @@
         <a href="/">Home</a>
         <?php if (\App\Core\SessionHelper::isAuthenticated()): ?>
             <a href="/dashboard">Dashboard</a>
+            <a href="/posts">Artikel Saya</a>
+            <a href="/posts/create">Tulis Artikel</a>
             <form method="POST" action="/logout" style="display:inline;">
                 <input type="hidden" name="_csrf_token"
                        value="<?= htmlspecialchars(\App\Core\SessionHelper::generateCsrfToken()) ?>">
                 <button type="submit" style="background:none;border:none;color:#2563eb;cursor:pointer;text-decoration:underline;padding:0;font-size:inherit;">Logout</button>
             </form>
         <?php else: ?>
+            <a href="/blog">Blog</a>
             <a href="/register">Register</a>
             <a href="/login">Login</a>
         <?php endif; ?>

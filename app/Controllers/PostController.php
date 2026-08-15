@@ -44,7 +44,7 @@ class PostController
         $currentUser = SessionHelper::currentUser();
         $currentUserId = $currentUser['id'] ?? null;
 
-        if ($currentUserId !== (int) $post['user_id']) {
+        if ($currentUserId !== (int) $_SESSION['user_id']) {
         SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');
         return ['redirect' => '/blog'];
         }
@@ -53,7 +53,7 @@ class PostController
 
         $page = max(1, (int) ($_GET['page'] ?? 1));
 
-        $result = $this->postModel->getByAuthor($userId, $page);
+        $result = $this->postModel->getByAuthor($currentUserId, $page);
 
         return [
             'view' => 'posts/index',
@@ -162,7 +162,7 @@ class PostController
 
         // Validasi
         $data = [
-            'user_id'        => SessionHelper::currentUser()['id'];
+            'user_id'        => SessionHelper::currentUser()['id'],
             'title'          => $title,
             'slug'           => $slug,
             'body'           => $body,

@@ -10,11 +10,9 @@ class PostController
 {
     private PostModel $postModel;
 
-    public function __construct()
+    public function __construct(Database $db)
     {
-        $config = require __DIR__.'/../../config/database.php';
-        $database = new Database($config);
-        $this->postModel = new PostModel($database);
+        $this->postModel = new PostModel($db);
     }
 
      /**
@@ -52,7 +50,6 @@ class PostController
 
 
         $page = max(1, (int) ($_GET['page'] ?? 1));
-
         $result = $this->postModel->getByAuthor($currentUserId, $page);
 
         return [

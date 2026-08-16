@@ -26,17 +26,17 @@ class AuthController
      */
     public function showRegisterForm(): void
     {
-        
+
         $pageTitle = 'Register';
         $csrfToken = SessionHelper::generateCsrfToken();
         $errors = SessionHelper::getFlash('register_errors', []);
         $oldInput = SessionHelper::getFlash('register_old_input', []);
         $flashMessage = SessionHelper::getFlash('flas_message');
 
-        require __DIR__. '/../Views/pages/register.php';
+        require __DIR__ . '/../Views/pages/register.php';
     }
 
-     /**
+    /**
      * POST /register — Proses registrasi
      *
      * @return array ['redirect' => string]
@@ -58,7 +58,7 @@ class AuthController
 
         $result = $this->userModel->register($username, $email, $password);
 
-         if ($result['success']) {
+        if ($result['success']) {
             SessionHelper::flash('flash_message', 'Registrasi berhasil! Silakan login.');
             return ['redirect' => '/login'];
         }
@@ -85,7 +85,7 @@ class AuthController
 
         require __DIR__ . '/../Views/pages/login.php';
     }
-    
+
     /**
      * POST /login — Proses login
      *
@@ -119,6 +119,9 @@ class AuthController
             // Generic error message — jangan beri tahu apakah email/password yang salah
             SessionHelper::flash('login_errors', ['Email atau password salah.']);
             SessionHelper::flash('login_old_input', ['email' => $email]);
+            unset($_SESSION['user_id']);
+            unset($_SESSION['username']);
+
             return ['redirect' => '/login'];
         }
 

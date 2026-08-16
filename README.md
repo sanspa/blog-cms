@@ -20,6 +20,14 @@ A lightweight blog content management system built with vanilla PHP, MySQL, and 
 - CSRF token protection on all forms
 - Secure cookie configuration (httponly, samesite)
 - Flash messages system
+- Blog post CRUD (create, read, update, delete)
+- Slug auto-generation from title with uniqueness guarantee
+- Featured image upload with MIME type validation
+- Post status management (draft/published)
+- Pagination for post listing
+- Ownership-based authorization (AuthorMiddleware)
+- Auto-generated excerpt from post body
+- Draft preview for post owners
 
 ## Requirements
 
@@ -47,5 +55,5 @@ Development Roadmap:
 - [x] Sprint 1: Project Foundation
 - [x] Sprint 2: User Model & Registration
 - [x] Sprint 3: Login, Session Management & Middleware
-- [ ] Sprint 4: CRUD Posts
+- [x] Sprint 4: CRUD Posts
 

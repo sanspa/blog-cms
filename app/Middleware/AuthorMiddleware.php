@@ -13,10 +13,10 @@ class AuthorMiddleware
     /**
      * Cek apakah user yang login adalah pemilik post.
      *
-     * @param int $postId ID post yang diakses
+     * @param int $id ID post yang diakses
      * @return array|null Null jika authorized, array redirect jika tidak
      */
-    public static function handle(int $postId, ?PostModel $postModel = null): ?array
+    public static function handle(int $id, ?PostModel $postModel = null): ?array
     {
         SessionHelper::start();
 
@@ -32,7 +32,7 @@ class AuthorMiddleware
             $database = new Database($config);
             $postModel = new PostModel($database);
         }
-        $post = $postModel->findById($postId);
+        $post = $postModel->findById($id);
 
         if (!$post) {
             SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');

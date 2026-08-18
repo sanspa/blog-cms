@@ -13,6 +13,9 @@
         input[type="text"], input[type="email"], input[type="password"] {
             width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem;
         }
+        textarea {
+            width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem;
+        }
         button { background: #2563eb; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 4px; font-size: 1rem; cursor: pointer; }
         button:hover { background: #1d4ed8; }
         .errors { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 1rem; border-radius: 4px; margin-bottom: 1rem; }

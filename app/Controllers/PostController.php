@@ -15,7 +15,28 @@ class PostController
         $this->postModel = new PostModel($db);
     }
 
-     /**
+    /**
+     * Show Dashboard
+     */
+
+    public function dashboard(): array
+    {
+        SessionHelper::start();
+
+        $currentUser = SessionHelper::currentUser();
+        $userId = (int) $currentUser['id'];
+
+        return [
+            'view' => 'dashboard',
+            'data' => [
+                'user' => $currentUser,
+                'stats' => $this->postModel->getDashboardStats($userId),
+                'pageTitle' => 'Dashboard',
+            ],
+        ];
+    }
+
+    /**
      * GET /blog — List published posts (halaman publik)
      */
     public function publishedIndex(): array
@@ -43,8 +64,8 @@ class PostController
         $currentUserId = $currentUser['id'] ?? null;
 
         if ($currentUserId !== (int) $_SESSION['user_id']) {
-        SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');
-        return ['redirect' => '/blog'];
+            SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');
+            return ['redirect' => '/blog'];
         }
 
 
@@ -77,8 +98,8 @@ class PostController
         // Hanya tampilkan published post untuk guest/non-owner
         if ($post['status'] === 'draft') {
             SessionHelper::start();
-           $currentUser = SessionHelper::currentUser();
-           $currentUserId = $currentUser['id'] ?? null;
+            $currentUser = SessionHelper::currentUser();
+            $currentUserId = $currentUser['id'] ?? null;
 
             if ($currentUserId !== (int) $post['user_id']) {
                 SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');
@@ -120,7 +141,7 @@ class PostController
         ];
     }
 
-     /**
+    /**
      * POST /posts/store — Simpan artikel baru
      */
     public function store(): array
@@ -246,7 +267,9 @@ class PostController
         $slug = $this->postModel->generateUniqueSlug($title, $id);
 
         // Handle file upload (opsional saat update)
-        $featuredImage = $existingPost['featured_image'] ?? null;
+        $oldFeaturedImage = $existingPost['featured_image'] ?? null;
+        $featuredImage = $oldFeaturedImage;
+
         if (!empty($_FILES['featured_image']['name'])) {
             $uploadResult = $this->handleFileUpload($_FILES['featured_image']);
             if ($uploadResult['error']) {
@@ -284,11 +307,22 @@ class PostController
 
         $this->postModel->update($id, $data);
 
+        if (
+            $featuredImage !== $oldFeaturedImage
+            && $oldFeaturedImage
+        ) {
+            $oldFile = __DIR__ . '/../../public/' . $oldFeaturedImage;
+
+            if (is_file($oldFile)) {
+                unlink($oldFile);
+            }
+        }
+
         SessionHelper::flash('flash_message', 'Artikel berhasil diperbarui.');
         return ['redirect' => '/posts'];
     }
 
-     /**
+    /**
      * POST /posts/{id}/delete — Hapus artikel
      */
     public function destroy(int $id): array
@@ -361,5 +395,4 @@ class PostController
 
         return ['path' => 'uploads/' . $filename, 'error' => null];
     }
-
 }

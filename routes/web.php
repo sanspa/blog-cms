@@ -55,33 +55,29 @@ $router->post('/logout', function () use ($authController) {
 });
 
 //Blog - public listing & single post
-$router->get('/blog', function () use ($postController){
-    $result = $postController->publishedIndex();
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'Blog';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__.'/../app/Views/'.$result['view'].'.php';
-    $content = ob_get_clean();
-    require __DIR__.'/../app/Views/layouts/main.php';
-} );
 
-$router->get('/blog/{slug}',function(string $slug) use($postController){
+$router->get('/blog', function () use ($postController, $router) {
+    $result = $postController->publishedIndex();
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
+});
+
+$router->get('/blog/{slug}',function(string $slug) use($postController,$router){
     $result = $postController->show($slug);
 
     //Handle redirect response
     if (isset($result['redirect'])){
-        header('Location: ', $result['redirect']);
+        header('Location: '. $result['redirect']);
         exit;
     }
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'Post';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
 });
+
 
 
 // ──────────────────────────────────────────
@@ -89,22 +85,14 @@ $router->get('/blog/{slug}',function(string $slug) use($postController){
 // ──────────────────────────────────────────
 
 // Dashboard placeholder
-$router->get('/dashboard', function () {
-    $pageTitle = 'Dashboard';
-    $user = SessionHelper::currentUser();
-    $flashMessage = SessionHelper::getFlash('flash_message');
+$router->get('/dashboard', function () use ($postController, $router) {
+    $result = $postController->dashboard();
 
-    ob_start();
-    ?>
-    <h1>Dashboard</h1>
-    <?php if ($flashMessage): ?>
-        <div class="flash"><?= htmlspecialchars($flashMessage) ?></div>
-    <?php endif; ?>
-    <p>Selamat datang, <?= htmlspecialchars($user['username'] ?? 'User') ?>!</p>
-    <p>Halaman dashboard akan dikembangkan di Sprint 4 (CRUD Posts).</p>
-    <?php
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
+   
 }, [AuthMiddleware::class]);
 
 // ──────────────────────────────────────────
@@ -112,31 +100,25 @@ $router->get('/dashboard', function () {
 // ──────────────────────────────────────────
 
 // List all posts (author's own)
-$router->get('/posts', function () use ($postController) {
+$router->get('/posts', function () use ($postController, $router) {
     $result = $postController->index();
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'My Posts';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
 }, [AuthMiddleware::class]);
 
 // Create form
-$router->get('/posts/create', function () use ($postController) {
+$router->get('/posts/create', function () use ($postController, $router) {
     $result = $postController->create();
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'New Post';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+     $router->render(
+        $result['view'],
+        $result['data']
+    );
 }, [AuthMiddleware::class]);
 
 // Store new post
-$router->post('/posts', function () use ($postController) {
+$router->post('/posts', function () use ($postController, $router) {
     $result = $postController->store();
 
     if (isset($result['redirect'])) {
@@ -145,17 +127,14 @@ $router->post('/posts', function () use ($postController) {
     }
 
     // Validation failed — re-render form with errors
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'New Post';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
 }, [AuthMiddleware::class]);
 
 // Edit form
-$router->get('/posts/{id}/edit', function (int $id) use ($postController) {
+$router->get('/posts/{id}/edit', function (int $id) use ($postController,$router) {
     $result = $postController->edit($id);
 
     if (isset($result['redirect'])) {
@@ -163,17 +142,14 @@ $router->get('/posts/{id}/edit', function (int $id) use ($postController) {
         exit;
     }
 
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'Edit Post';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
 }, [AuthMiddleware::class, AuthorMiddleware::class]);
 
 // Update post
-$router->post('/posts/{id}', function (int $id) use ($postController) {
+$router->post('/posts/{id}', function (int $id) use ($postController, $router) {
     $result = $postController->update($id);
 
     if (isset($result['redirect'])) {
@@ -182,13 +158,10 @@ $router->post('/posts/{id}', function (int $id) use ($postController) {
     }
 
     // Validation failed — re-render edit form with errors
-    extract($result['data']);
-    $pageTitle = $pageTitle ?? 'Edit Post';
-    $flashMessage = SessionHelper::getFlash('flash_message');
-    ob_start();
-    require __DIR__ . '/../app/Views/' . $result['view'] . '.php';
-    $content = ob_get_clean();
-    require __DIR__ . '/../app/Views/layouts/main.php';
+    $router->render(
+        $result['view'],
+        $result['data']
+    );
 }, [AuthMiddleware::class, AuthorMiddleware::class]);
 
 // Delete post

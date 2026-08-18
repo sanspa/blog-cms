@@ -1,4 +1,6 @@
-<?php /** @var array $oldInput @var array $errors */ ?>
+<?php /** @var array $oldInput @var array $errors */ 
+use App\Core\SessionHelper;
+?>
 
 <h1><?= htmlspecialchars($pageTitle) ?></h1>
 
@@ -12,9 +14,9 @@
     </div>
 <?php endif; ?>
 
-<form method="POST" action="/posts/store" enctype="multipart/form-data">
+<form method="POST" action="/posts" enctype="multipart/form-data">
     <input type="hidden" name="_csrf_token"
-           value="<?= htmlspecialchars(SessionHelper::getCsrfToken()) ?>">
+           value="<?= htmlspecialchars(SessionHelper::generateCsrfToken()) ?>">
 
     <div class="form-group">
         <label for="title">Judul Artikel *</label>

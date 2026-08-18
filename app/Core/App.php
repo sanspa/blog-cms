@@ -15,14 +15,14 @@ class App
 {
     private array $routes = [];
 
-     /**
+    /**
      * Register GET route.
      *
      * @param string        $uri        URI path
      * @param callable      $handler    Route handler
      * @param array         $middleware  List middleware class names
      */
-     public function get(string $uri, callable $handler, array $middleware = []): void
+    public function get(string $uri, callable $handler, array $middleware = []): void
     {
         $this->routes['GET'][$uri] = [
             'handler'    => $handler,
@@ -56,25 +56,86 @@ class App
         // Normalisasi trailing slash
         $uri = rtrim($uri, '/') ?: '/';
 
-        if (!isset($this->routes[$method][$uri])) {
-            http_response_code(404);
-            echo '<h1>404 Not Found</h1>';
+        foreach ($this->routes[$method] ?? [] as $pattern => $route) {
+            $params = $this->matchRoute($pattern, $uri);
+
+            //Jika tidak cocok, cek pattern berikutnya
+            if ($params === null) {
+                continue;
+            }
+            //Jika cocok, jalankan middleware untuk cek authenticate
+            foreach ($route['middleware'] as $middlewareClass) {
+                $result = $middlewareClass::handle(...$params);
+                if ($result !== null) {
+                    header('Location: ' . $result['redirect']);
+                    exit;
+                }
+            }
+
+            //Jalankan handler dengan parameteer dinamis
+            $handler = $route['handler'];
+            $handler(...$params);
             return;
         }
 
-        $route = $this->routes[$method][$uri];
+        // Loop selesai tanpa ada yang match → 404
+        http_response_code(404);
+        echo '<h1>404 Not Found</h1>';
+    }
 
-        // Jalankan middleware (jika ada)
-        foreach ($route['middleware'] as $middlewareClass) {
-            $result = $middlewareClass::handle();
-            if ($result !== null) {
-                // Middleware mengembalikan redirect
-                header('Location: ' . $result['redirect']);
-                exit;
-            }
+    /**
+     * Cocokkan pattern route dengan URI, capture parameter dinamis.
+     *
+     * @param string $pattern  Pattern route, mis. /posts/{id}/edit
+     * @param string $uri      URI aktual, mis. /posts/5/edit
+     * @return array|null      Array param capture, atau null jika tidak cocok
+     */
+    private function matchRoute(string $pattern, string $uri): ?array
+    {
+        $patternSegments = explode('/', trim($pattern, '/'));
+        $uriSegments = explode('/', trim($uri, '/'));
+
+        if (count($patternSegments) !== count($uriSegments)) {
+            return null;
         }
 
-        // Jalankan handler
-        call_user_func($route['handler']);
+        $params = [];
+        foreach ($patternSegments as $i => $segment) {
+            if (preg_match('/^\{(\w+)\}$/', $segment, $matches)) {
+                $name = $matches[1];
+                $value = $uriSegments[$i];
+
+                //KAsus khusus {id}, harus berupa integer
+                if ($name === 'id') {
+                    if (!ctype_digit($value)) {
+                        return null;
+                    }
+                    $params[$name] = (int)$value;
+                } else {
+                    $params[$name] = $value;
+                }
+                continue;
+            }
+
+            if ($segment !== $uriSegments[$i]) {
+                return null;
+            }
+        }
+        return $params;
+    }
+
+    //methode untuk rendering pages
+    public function render(string $view, array $data = []): void
+    {
+        extract($data);
+
+        $pageTitle = $pageTitle ?? 'Blog CMS';
+        $flashMessage = SessionHelper::getFlash('flash_message');
+
+        ob_start();
+        require __DIR__ . '/../Views/'. $view . '.php';
+        $content = ob_get_clean();
+
+        require __DIR__ . '/../Views/layouts/main.php';
     }
 }

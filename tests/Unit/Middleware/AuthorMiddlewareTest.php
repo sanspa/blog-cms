@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Middleware;
 
 use App\Core\Database;
+use App\Core\SessionHelper;
 use Tests\TestCase;
 use App\Models\UserModel;
 use App\Models\PostModel;
@@ -21,6 +22,15 @@ class AuthorMiddlewareTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        SessionHelper::start();
+
+        unset(
+            $_SESSION['user_id'],
+            $_SESSION['username'],
+            $_SESSION['email'],
+            $_SESSION['_flash']
+        );
 
         // Gunakan $this->db dari parent — BUKAN new Database($config)
         $this->userModel = new UserModel($this->db);
@@ -43,12 +53,24 @@ class AuthorMiddlewareTest extends TestCase
         ]);
     }
 
+    protected function tearDown(): void
+    {
+        unset(
+            $_SESSION['user_id'],
+            $_SESSION['username'],
+            $_SESSION['email'],
+            $_SESSION['_flash']
+        );
+
+        parent::tearDown();
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email']);
 
 
-        $result = AuthorMiddleware::handle($this->ownedPostId);
+        $result = AuthorMiddleware::handle($this->ownedPostId, $this->postModel);
 
         $this->assertNotNull($result);
         $this->assertEquals('/login', $result['redirect']);

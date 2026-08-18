@@ -1,0 +1,83 @@
+## STATUS SNAPSHOT - Blog CMS Sprint 1
+
+### ✅ SELESAI
+- ✅ Setup Database class dengan PDO wrapper (connect, query, insert, update, delete, fetchOne, fetchAll, fetchColumn)
+- ✅ Setup TestCase base class dengan transaction management (beginTransaction, rollback)
+- ✅ Implementasi AuthController dengan Dependency Injection (Database parameter)
+- ✅ Implementasi PostController dengan fitur CRUD (store, update, destroy, show, index, publishedIndex)
+- ✅ Implementasi PostControllerTest dengan 10+ integration test cases
+- ✅ Setup SessionHelper untuk CSRF token validation dan flash messaging
+- ✅ File upload handler dengan validasi MIME type dan ukuran
+- ✅ Slug generation dan excerpt auto-generation untuk post
+- ✅ Authorization logic untuk draft posts (owner-only access)
+- ✅ Pagination support untuk published posts dan user's own posts
+- ✅ Identifikasi inconsistency pattern antara AuthController vs PostController
+
+### 🔨 SEDANG DIKERJAKAN
+- 🔄 Harmonisasi Dependency Injection pattern di semua Controller
+- 🔄 Cleanup test tearDown methods (remove redundant rollback)
+- 🔄 Validasi consistency konvensi naming dan struktur
+
+### 📝 KEPUTUSAN TEKNIS
+- **Dependency Injection untuk Database**: Semua controller menerima Database instance sebagai parameter di constructor, bukan membuat sendiri. Alasan: testability, fleksibilitas, single responsibility
+- **Transaction Rollback di TestCase Parent**: TestCase menangani begin transaction di setUp() dan rollback di tearDown(), child test class tidak perlu duplikasi. Alasan: DRY principle, centralized lifecycle management
+- **PDO Direct Access di TestCase**: Langsung akses PDO dari Database->connect() untuk transaction management. Alasan: transaction adalah database-level concern, bukan application concern
+- **Array Return di Controller Actions**: Semua action method return array ['view' => ..., 'data' => ...] atau ['redirect' => ...] untuk testability tanpa side effects. Alasan: route handler yang handle HTTP side effects (header, include view)
+- **Session Flash untuk Error Handling**: Error messages disimpan di session flash, bukan thrown exception. Alasan: user-friendly error messaging, dapat di-reload tanpa re-submit
+
+### 📁 ARTIFACT YANG SUDAH JADI
+| File | Deskripsi | Status |
+|------|-----------|--------|
+| app/Core/Database.php | Database wrapper dengan PDO, CRUD operations | ✅ Production-ready |
+| app/Core/SessionHelper.php | Session management, CSRF token, flash messaging | ✅ Production-ready |
+| app/Controllers/AuthController.php | Login/register dengan DI pattern | ✅ Production-ready |
+| app/Controllers/PostController.php | Post CRUD dengan authorization & file upload | ✅ Production-ready |
+| app/Models/PostModel.php | Post data layer dengan validation & slug generation | ✅ Production-ready |
+| app/Models/UserModel.php | User data layer dengan password hashing | ✅ Production-ready |
+| tests/TestCase.php | Base test class dengan transaction lifecycle | ✅ Production-ready |
+| tests/Integration/PostControllerTest.php | 10+ integration test cases untuk PostController | ✅ Good coverage |
+| config/database.php | Database configuration management | ✅ Ready |
+| routes/web.php | HTTP routing handler | 🔄 Needs review |
+
+### 🔜 RENCANA SPRINT BERIKUTNYA
+- [ ] Harmonisasi PostController constructor untuk menerima Database parameter (saat ini built-in)
+- [ ] Update semua controller yang ada untuk konsisten menggunakan DI pattern
+- [ ] Add integration tests untuk AuthController (login flow, CSRF validation)
+- [ ] Add integration tests untuk User model (registration flow, password hashing)
+- [ ] Implement middleware testing (AuthMiddleware, AuthorMiddleware)
+- [ ] Review dan update route handler di web.php untuk consistency
+- [ ] Add E2E tests untuk full user journey (register → login → create post → publish)
+- [ ] Performance optimization: add database index, query optimization
+- [ ] Security audit: XSS prevention, SQL injection prevention, session security
+
+### 📌 STANDAR & CONVENTION
+
+**Coding Style & Naming:**
+- Namespace: `App\{Feature}` (Controllers, Models, Core, Middleware)
+- Method naming: camelCase untuk public methods, CRUD methods: index, create, store, show, edit, update, destroy
+- Variable naming: camelCase untuk properties, snake_case untuk database columns
+- Constants: UPPER_SNAKE_CASE
+- Class naming: PascalCase dengan singular nouns (UserModel, PostModel, AuthController)
+
+**Design Patterns Dipakai:**
+- **Dependency Injection**: Database instance di-inject ke Controller/Model constructor
+- **Repository Pattern** (via Model): Model class handle semua database operations untuk entity
+- **Active Record-like Pattern**: Model class contains validation dan business logic
+- **Transaction Pattern**: TestCase wraps setiap test dalam database transaction untuk isolation
+- **Flash Messaging Pattern**: Session-based temporary message storage untuk form submission handling
+- **Request-Response Pattern**: Action methods return array (controller logic) yang di-process di route handler (HTTP side effects)
+
+**Testing Conventions:**
+- Test class naming: {TargetClass}Test (PostControllerTest)
+- Test method naming: test_{scenario}_{expected_result} (test_store_creates_post_successfully)
+- AAA Pattern: Arrange → Act → Assert
+- Test categorization: /Integration/ untuk integration tests, /Unit/ untuk unit tests
+- Transaction rollback per test untuk data isolation
+- Use $_POST, $_SESSION, $_FILES directly untuk HTTP superglobal testing
+
+**Database Conventions:**
+- Table naming: plural lowercase (users, posts)
+- Column naming: snake_case (created_at, user_id, featured_image)
+- Timestamp columns: created_at, updated_at
+- Foreign key naming: {entity}_id (user_id, post_id)
+- Primary key: id (unsigned integer, auto-increment)

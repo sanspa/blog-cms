@@ -54,7 +54,7 @@ class PostModel
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: false;
     }
 
-     /**
+    /**
      * Cari post berdasarkan slug.
      */
     public function findBySlug(string $slug): array|false
@@ -108,7 +108,7 @@ class PostModel
         return $stmt->execute([':id' => $id]);
     }
 
-     /**
+    /**
      * Ambil semua post milik user tertentu dengan pagination.
      *
      * @return array{data: array, total: int, page: int, per_page: int, total_pages: int}
@@ -287,4 +287,38 @@ class PostModel
         return $text;
     }
 
+    public function getDashboardStats(int $userId): array
+    {
+        $totalStatement  = $this->db->prepare(
+            'SELECT COUNT(*) FROM posts WHERE user_id = :user_id'
+        );
+        $totalStatement->execute(['user_id' => $userId]);
+        $totalPosts = (int) $totalStatement->fetchColumn();
+
+        $publishedStatement = $this->db->prepare(
+            "SELECT COUNT(*) FROM posts
+            WHERE user_id = :user_id AND status = 'published'"
+        );
+
+        $publishedStatement->execute(['user_id' => $userId]);
+        $publishedPosts = (int) $publishedStatement->fetchColumn();
+
+        $recentStatement = $this->db->prepare(
+            'SELECT id, title, slug, status, created_at
+            FROM posts
+            WHERE user_id = :user_id
+            ORDER BY created_at DESC
+            LIMIT 5'
+        );
+
+        $recentStatement->execute([':user_id' => $userId]);
+
+        return [
+        'total_posts' => $totalPosts,
+        'published_posts' => $publishedPosts,
+        'draft_posts' => $totalPosts - $publishedPosts,
+        'recent_posts' => $recentStatement->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+    
 }

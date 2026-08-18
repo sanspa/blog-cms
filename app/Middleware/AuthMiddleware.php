@@ -20,7 +20,7 @@ class AuthMiddleware
      *
      * @return array|null Null jika authorized, array redirect jika tidak
      */
-    public static function handle(): ?array
+    public static function handle(mixed ...$routeParams): ?array
     {
         SessionHelper::start();
 

@@ -386,4 +386,54 @@ class PostModelTest extends TestCase
         $slug = $this->postModel->generateUniqueSlug('Héllo Wörld! @#$%');
         $this->assertMatchesRegularExpression('/^[a-z0-9\-]+$/', $slug);
     }
+
+    public function test_publish_sets_status_and_published_at(): void
+    {
+        $postId = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Draft Publish Test',
+            'slug'    => 'draft-publish-test',
+            'body'    => str_repeat('Konten draft publish. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $before = $this->postModel->findById($postId);
+        $this->assertSame('draft', $before['status']);
+        $this->assertNull($before['published_at']);
+
+        $isPublihed = $this->postModel->publish($postId);
+        $this->assertTrue($isPublihed);
+
+        $after = $this->postModel->findById($postId);
+        $this->assertSame('published', $after['status']);
+        $this->assertNotNull($after['published_at']);
+    }
+
+    public function test_get_published_orders_by_published_at_desc(): void
+    {
+        $id1 = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Post A',
+            'slug'    => 'post-a',
+            'body'    => str_repeat('Konten A. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $id2 = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Post B',
+            'slug'    => 'post-b',
+            'body'    => str_repeat('Konten B. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $this->postModel->publish($id1);
+        usleep(1_100_000); // 1.1 detik biar timestamp beda
+        $this->postModel->publish($id2);
+
+        $result = $this->postModel->getPublished(1, 10);
+
+        $this->assertNotEmpty($result['data']);
+        $this->assertSame('post-b', $result['data'][0]['slug']);
+    }
 }

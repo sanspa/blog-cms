@@ -1,83 +1,88 @@
-## STATUS SNAPSHOT - Blog CMS Sprint 1
+## STATUS SNAPSHOT - Blog CMS (Sprint 4.5)
+
+Snapshot terakhir: 2026-08-19
 
 ### ✅ SELESAI
-- ✅ Setup Database class dengan PDO wrapper (connect, query, insert, update, delete, fetchOne, fetchAll, fetchColumn)
-- ✅ Setup TestCase base class dengan transaction management (beginTransaction, rollback)
-- ✅ Implementasi AuthController dengan Dependency Injection (Database parameter)
-- ✅ Implementasi PostController dengan fitur CRUD (store, update, destroy, show, index, publishedIndex)
-- ✅ Implementasi PostControllerTest dengan 10+ integration test cases
-- ✅ Setup SessionHelper untuk CSRF token validation dan flash messaging
-- ✅ File upload handler dengan validasi MIME type dan ukuran
-- ✅ Slug generation dan excerpt auto-generation untuk post
-- ✅ Authorization logic untuk draft posts (owner-only access)
-- ✅ Pagination support untuk published posts dan user's own posts
-- ✅ Identifikasi inconsistency pattern antara AuthController vs PostController
+- Dynamic routing untuk `{id}` (integer) dan `{slug}` (string), termasuk capture parameter.
+- Parameter route diteruskan ke handler dan middleware.
+- HTTP 404 untuk route yang tidak ditemukan.
+- Helper `App::render()` untuk rendering view dengan layout dan flash message.
+- Refactor route post agar memakai helper render, termasuk create, read, update, dan delete.
+- Perbaikan action form create/edit agar cocok dengan route POST yang benar.
+- Dashboard tersinkron dengan `PostController::dashboard()` dan `PostModel::getDashboardStats()`.
+- Upload gambar baru saat edit artikel mengganti path gambar lama dan menghapus file lama setelah update berhasil.
+- Test router minimal 6 kasus dan seluruh suite PHPUnit terakhir dilaporkan green.
+- Bug kecil yang sudah diperbaiki: redirect `Location`, typo/tag view, serta beberapa masalah state session test.
+- File snapshot status proyek diperbarui.
 
 ### 🔨 SEDANG DIKERJAKAN
-- 🔄 Harmonisasi Dependency Injection pattern di semua Controller
-- 🔄 Cleanup test tearDown methods (remove redundant rollback)
-- 🔄 Validasi consistency konvensi naming dan struktur
+- Harmonisasi penuh Dependency Injection pada `AuthorMiddleware`; saat ini middleware masih static dan memiliki fallback membuat `Database` sendiri.
+- Manual smoke test seluruh route melalui browser setelah commit.
+- Test khusus upload gambar pengganti dan test rendering dashboard belum menjadi coverage terpisah.
 
 ### 📝 KEPUTUSAN TEKNIS
-- **Dependency Injection untuk Database**: Semua controller menerima Database instance sebagai parameter di constructor, bukan membuat sendiri. Alasan: testability, fleksibilitas, single responsibility
-- **Transaction Rollback di TestCase Parent**: TestCase menangani begin transaction di setUp() dan rollback di tearDown(), child test class tidak perlu duplikasi. Alasan: DRY principle, centralized lifecycle management
-- **PDO Direct Access di TestCase**: Langsung akses PDO dari Database->connect() untuk transaction management. Alasan: transaction adalah database-level concern, bukan application concern
-- **Array Return di Controller Actions**: Semua action method return array ['view' => ..., 'data' => ...] atau ['redirect' => ...] untuk testability tanpa side effects. Alasan: route handler yang handle HTTP side effects (header, include view)
-- **Session Flash untuk Error Handling**: Error messages disimpan di session flash, bukan thrown exception. Alasan: user-friendly error messaging, dapat di-reload tanpa re-submit
+- **Dynamic route memakai associative parameters**: key capture mengikuti nama placeholder (`id`, `slug`) agar named argument lebih jelas dan aman saat route berkembang.
+- **`{id}` wajib numerik**: nilai divalidasi dengan `ctype_digit()` lalu di-cast ke `int`; URI invalid berakhir sebagai route tidak cocok.
+- **`AuthMiddleware` menerima variadic parameters**: middleware autentikasi tidak perlu mengetahui parameter route, tetapi tetap aman dipanggil oleh router.
+- **Controller mengembalikan array response**: action mengembalikan `['view', 'data']` atau `['redirect']`, sedangkan route menangani side effect HTTP.
+- **`App::render()` memusatkan rendering**: menghilangkan duplikasi output buffering, include view, layout, dan flash message di routes.
+- **PDO prepared statements**: query database memakai prepared statement untuk mengurangi risiko SQL injection.
+- **Transaction rollback pada `Tests\TestCase`**: setiap test database diisolasi tanpa meninggalkan data test permanen.
+- **Session flash untuk form flow**: error dan pesan sukses dibawa melewati redirect tanpa mencampur logic HTTP ke model.
 
 ### 📁 ARTIFACT YANG SUDAH JADI
 | File | Deskripsi | Status |
 |------|-----------|--------|
-| app/Core/Database.php | Database wrapper dengan PDO, CRUD operations | ✅ Production-ready |
-| app/Core/SessionHelper.php | Session management, CSRF token, flash messaging | ✅ Production-ready |
-| app/Controllers/AuthController.php | Login/register dengan DI pattern | ✅ Production-ready |
-| app/Controllers/PostController.php | Post CRUD dengan authorization & file upload | ✅ Production-ready |
-| app/Models/PostModel.php | Post data layer dengan validation & slug generation | ✅ Production-ready |
-| app/Models/UserModel.php | User data layer dengan password hashing | ✅ Production-ready |
-| tests/TestCase.php | Base test class dengan transaction lifecycle | ✅ Production-ready |
-| tests/Integration/PostControllerTest.php | 10+ integration test cases untuk PostController | ✅ Good coverage |
-| config/database.php | Database configuration management | ✅ Ready |
-| routes/web.php | HTTP routing handler | 🔄 Needs review |
+| app/Core/App.php | Router dynamic segment, middleware dispatch, 404, dan helper render | ✅ |
+| app/Core/Database.php | PDO wrapper dan operasi database dasar | ✅ |
+| app/Core/SessionHelper.php | Session, CSRF, authentication state, dan flash message | ✅ |
+| app/Controllers/AuthController.php | Register, login, dan logout | ✅ |
+| app/Controllers/PostController.php | CRUD post, dashboard, validasi upload, dan ownership flow | ✅ |
+| app/Models/UserModel.php | Validasi user, registrasi, hashing, dan verifikasi credential | ✅ |
+| app/Models/PostModel.php | CRUD post, slug, pagination, validasi, dan statistik dashboard | ✅ |
+| app/Middleware/AuthMiddleware.php | Proteksi route untuk user authenticated | ✅ |
+| app/Middleware/AuthorMiddleware.php | Pemeriksaan ownership post | 🔄 DI belum konsisten |
+| routes/web.php | Route public, auth, dashboard, dan post CRUD | ✅ |
+| app/Views/layouts/main.php | Layout utama dan navigasi | ✅ |
+| app/Views/dashboard.php | Dashboard statistik dan artikel terbaru | ✅ |
+| app/Views/posts/create.php | Form create post | ✅ |
+| app/Views/posts/edit.php | Form edit post dan upload gambar | ✅ |
+| app/Views/posts/index.php | Daftar post milik author | ✅ |
+| app/Views/posts/published_index.php | Daftar post publik | ✅ |
+| app/Views/posts/show.php | Detail post dan draft preview owner | ✅ |
+| database/migrations/*.sql | Schema users dan posts | ✅ |
+| tests/AppTest.php | Test static route, dynamic route, 404, handler, dan middleware params | ✅ |
+| tests/Integration/AuthControllerTest.php | Test registrasi controller | ✅ |
+| tests/Integration/LoginFlowTest.php | Test login, logout, dan CSRF login | ✅ |
+| tests/Integration/PostControllerTest.php | Test CRUD, ownership visibility, pagination, CSRF, dan excerpt | ✅ |
+| tests/Unit/Middleware/AuthMiddlewareTest.php | Test guest dan authenticated access | ✅ |
+| tests/Unit/Middleware/AuthorMiddlewareTest.php | Test guest, owner, non-owner, dan post tidak ditemukan | ✅ |
+| tests/Unit/Models/UserModelTest.php | Test registrasi, validasi, hashing, duplikasi, dan credential | ✅ |
+| tests/Unit/Models/PostModelTest.php | Test operasi post dan validasi model | ✅ |
+| tests/TestCase.php | Base test dengan database transaction lifecycle | ✅ |
+| tests/DatabaseTest.php | Test koneksi dan operasi Database | ✅ |
+| composer.json | PSR-4 autoload dan dependency PHPUnit | ✅ |
+| phpunit.xml | Konfigurasi test suite PHPUnit | ✅ |
 
 ### 🔜 RENCANA SPRINT BERIKUTNYA
-- [ ] Harmonisasi PostController constructor untuk menerima Database parameter (saat ini built-in)
-- [ ] Update semua controller yang ada untuk konsisten menggunakan DI pattern
-- [ ] Add integration tests untuk AuthController (login flow, CSRF validation)
-- [ ] Add integration tests untuk User model (registration flow, password hashing)
-- [ ] Implement middleware testing (AuthMiddleware, AuthorMiddleware)
-- [ ] Review dan update route handler di web.php untuk consistency
-- [ ] Add E2E tests untuk full user journey (register → login → create post → publish)
-- [ ] Performance optimization: add database index, query optimization
-- [ ] Security audit: XSS prevention, SQL injection prevention, session security
+- Refactor `AuthorMiddleware` menjadi object dengan `PostModel` melalui constructor DI.
+- Update router dan test middleware agar memakai instance middleware ter-inject, tanpa fallback koneksi database.
+- Tambahkan test dashboard untuk statistik total, published, draft, dan recent posts.
+- Tambahkan test upload gambar baru saat update, termasuk verifikasi path baru dan penghapusan file lama.
+- Tambahkan E2E/manual smoke test untuk alur register → login → create post → edit/upload → publish → delete.
+- Tambahkan error handler global dan konfigurasi produksi untuk `APP_DEBUG` serta secure session cookie.
+- Tambahkan CI untuk menjalankan PHPUnit dengan database test yang reproducible.
 
 ### 📌 STANDAR & CONVENTION
-
-**Coding Style & Naming:**
-- Namespace: `App\{Feature}` (Controllers, Models, Core, Middleware)
-- Method naming: camelCase untuk public methods, CRUD methods: index, create, store, show, edit, update, destroy
-- Variable naming: camelCase untuk properties, snake_case untuk database columns
-- Constants: UPPER_SNAKE_CASE
-- Class naming: PascalCase dengan singular nouns (UserModel, PostModel, AuthController)
-
-**Design Patterns Dipakai:**
-- **Dependency Injection**: Database instance di-inject ke Controller/Model constructor
-- **Repository Pattern** (via Model): Model class handle semua database operations untuk entity
-- **Active Record-like Pattern**: Model class contains validation dan business logic
-- **Transaction Pattern**: TestCase wraps setiap test dalam database transaction untuk isolation
-- **Flash Messaging Pattern**: Session-based temporary message storage untuk form submission handling
-- **Request-Response Pattern**: Action methods return array (controller logic) yang di-process di route handler (HTTP side effects)
-
-**Testing Conventions:**
-- Test class naming: {TargetClass}Test (PostControllerTest)
-- Test method naming: test_{scenario}_{expected_result} (test_store_creates_post_successfully)
-- AAA Pattern: Arrange → Act → Assert
-- Test categorization: /Integration/ untuk integration tests, /Unit/ untuk unit tests
-- Transaction rollback per test untuk data isolation
-- Use $_POST, $_SESSION, $_FILES directly untuk HTTP superglobal testing
-
-**Database Conventions:**
-- Table naming: plural lowercase (users, posts)
-- Column naming: snake_case (created_at, user_id, featured_image)
-- Timestamp columns: created_at, updated_at
-- Foreign key naming: {entity}_id (user_id, post_id)
-- Primary key: id (unsigned integer, auto-increment)
+- Namespace `App\{Feature}`; class memakai PascalCase dan method/property memakai camelCase.
+- Nama tabel dan kolom database memakai lowercase snake_case; tabel berbentuk plural (`users`, `posts`).
+- Method CRUD controller memakai pola `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`.
+- Controller dan model menerima dependency melalui constructor jika dependency tersebut diperlukan.
+- Model menangani akses data dan validasi entity; controller mengatur flow aplikasi; view hanya menampilkan data.
+- Route handler menangani side effect HTTP seperti `header()` dan `exit`.
+- Test memakai PHPUnit, pola Arrange → Act → Assert, dan nama test deskriptif.
+- Test database memakai database test terpisah dan transaction rollback melalui `Tests\TestCase`.
+- Output user-facing di view di-escape dengan `htmlspecialchars()`; body post ditampilkan dengan escaping lalu `nl2br()`.
+- Query database menggunakan PDO prepared statements.
+- CSRF token digunakan pada form POST; logout juga dibatasi ke POST.
+- Upload gambar memakai whitelist MIME type, batas ukuran 2 MB, dan nama file server-generated.

@@ -26,7 +26,7 @@ class PostControllerTest extends TestCase
         $this->controller = new PostController($this->db);
 
         //Start session untuk flash data
-        if(session_status() === PHP_SESSION_NONE){
+        if (session_status() === PHP_SESSION_NONE) {
             SessionHelper::start();
         }
 
@@ -56,8 +56,6 @@ class PostControllerTest extends TestCase
         $_POST['_csrf_token'] = $token;
 
         $_SERVER['REQUEST_METHOD'] = 'POST';
-
-        
     }
 
     protected function tearDown(): void
@@ -66,6 +64,77 @@ class PostControllerTest extends TestCase
         session_write_close();
         unset($_POST['_csrf_token'], $_SERVER['REQUEST_METHOD']);
         parent::tearDown();
+    }
+
+    // ──────────────────────────────────────
+    // DASHBOARD
+    // ──────────────────────────────────────
+
+    public function test_dashboard_returns_correct_post_statistics(): void
+    {
+        $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Draft Dashboard',
+            'slug'    => 'draft-dashboard',
+            'body'    => str_repeat('Konten draft dashboard. ', 10),
+            'status'  => 'draft'
+        ]);
+
+        $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Published Dashboard One',
+            'slug'    => 'published-dashboard-one',
+            'body'    => str_repeat('Konten published dashboard satu. ', 10),
+            'status'  => 'published',
+        ]);
+
+        $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Published Dashboard Two',
+            'slug'    => 'published-dashboard-two',
+            'body'    => str_repeat('Konten published dashboard dua. ', 10),
+            'status'  => 'published',
+        ]);
+
+        // Post user lain tidak boleh masuk statistik dashboard.
+        $this->postModel->create([
+            'user_id' => $this->otherUserId,
+            'title'   => 'Post Other User',
+            'slug'    => 'post-other-dashboard',
+            'body'    => str_repeat('Konten user lain. ', 10),
+            'status'  => 'published',
+        ]);
+
+        $result = $this->controller->dashboard();
+
+        $this->assertSame('dashboard', $result['view']);
+        $this->assertSame($this->testUserId, $result['data']['user']['id']);
+
+        $stats = $result['data']['stats'];
+
+        $this->assertSame(3, $stats['total_posts']);
+        $this->assertSame(2, $stats['published_posts']);
+        $this->assertSame(1, $stats['draft_posts']);
+        $this->assertCount(3, $stats['recent_posts']);
+
+        foreach ($stats['recent_posts'] as $post) {
+            $this->assertSame($this->testUserId, (int) $post['user_id']);
+        }
+    }
+
+    // ──────────────────────────────────────
+    // DASHBOARD WITH EMPTY STATISTICS
+    // ──────────────────────────────────────
+    public function test_dashboard_returns_empty_post_statistics_for_author_without_posts(): void
+    {
+        $result = $this->controller->dashboard();
+
+        $stats = $result['data']['stats'];
+
+        $this->assertSame(0, $stats['total_posts']);
+        $this->assertSame(0, $stats['published_posts']);
+        $this->assertSame(0, $stats['draft_posts']);
+        $this->assertSame([], $stats['recent_posts']);
     }
 
     // ──────────────────────────────────────
@@ -155,6 +224,21 @@ class PostControllerTest extends TestCase
         unset($_POST['title'], $_POST['body'], $_POST['status']);
     }
 
+
+    public function test_store_with_published_status_sets_published_at(): void
+    {
+        $_POST['title'] = 'Langsung Published';
+        $_POST['body'] = str_repeat('Konten langsung publish. ', 10);
+        $_POST['status'] = 'published';
+
+        $this->controller->store();
+
+        $post = $this->postModel->findBySlug('langsung-published');
+
+        $this->assertSame('published', $post['status']);
+        $this->assertNotNull($post['published_at']);
+    }
+
     // ──────────────────────────────────────
     // UPDATE
     // ──────────────────────────────────────
@@ -202,11 +286,19 @@ class PostControllerTest extends TestCase
         $_POST['body'] = str_repeat('Konten updated. ', 10);
         $_POST['status'] = 'draft';
         // Tidak set $_FILES['featured_image']
+        $oldFile = __DIR__ . '/../../public/uploads/existing.jpg';
+        file_put_contents($oldFile, 'old image content');
 
         $this->controller->update($postId);
 
         $post = $this->postModel->findById($postId);
+
+        $this->assertTrue(is_file($oldFile));
         $this->assertEquals('uploads/existing.jpg', $post['featured_image']);
+
+        if (is_file($oldFile)) {
+            unlink($oldFile);
+        }
 
         unset($_POST['title'], $_POST['body'], $_POST['status']);
     }

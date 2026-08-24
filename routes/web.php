@@ -7,6 +7,7 @@ use App\Controllers\PostController;
 use App\Core\SessionHelper;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\AuthorMiddleware;
+use App\Models\PostModel;
 
 /** @var App $router */
 /** @var Database $db */
@@ -15,6 +16,8 @@ SessionHelper::start();
 
 $authController = new AuthController($db);
 $postController = new PostController($db);
+$postModel = new PostModel($db);
+$authorMiddleware = new AuthorMiddleware($postModel);
 
 // ──────────────────────────────────────────
 // Public Routes (tidak butuh auth)
@@ -146,7 +149,7 @@ $router->get('/posts/{id}/edit', function (int $id) use ($postController,$router
         $result['view'],
         $result['data']
     );
-}, [AuthMiddleware::class, AuthorMiddleware::class]);
+}, [AuthMiddleware::class, $authorMiddleware]);
 
 // Update post
 $router->post('/posts/{id}', function (int $id) use ($postController, $router) {
@@ -162,11 +165,11 @@ $router->post('/posts/{id}', function (int $id) use ($postController, $router) {
         $result['view'],
         $result['data']
     );
-}, [AuthMiddleware::class, AuthorMiddleware::class]);
+}, [AuthMiddleware::class, $authorMiddleware]);
 
 // Delete post
 $router->post('/posts/{id}/delete', function (int $id) use ($postController) {
     $result = $postController->destroy($id);
     header('Location: ' . $result['redirect']);
     exit;
-}, [AuthMiddleware::class, AuthorMiddleware::class]);
+}, [AuthMiddleware::class, $authorMiddleware]);

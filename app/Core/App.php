@@ -64,8 +64,10 @@ class App
                 continue;
             }
             //Jika cocok, jalankan middleware untuk cek authenticate
-            foreach ($route['middleware'] as $middlewareClass) {
-                $result = $middlewareClass::handle(...$params);
+            foreach ($route['middleware'] as $middleware) {
+                $result = is_string($middleware)
+                ? $middleware::handle(...$params)
+                : $middleware->handle(...$params);
                 if ($result !== null) {
                     header('Location: ' . $result['redirect']);
                     exit;

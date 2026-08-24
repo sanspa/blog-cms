@@ -205,7 +205,10 @@ class PostController
             $data['excerpt'] = mb_substr(strip_tags($body), 0, 200) . '...';
         }
 
-        $this->postModel->create($data);
+        $newPostId = $this->postModel->create($data);
+        if($status === 'published'){
+            $this->postModel->publish($newPostId);
+        }
 
         SessionHelper::flash('flash_message', 'Artikel berhasil disimpan.');
         return ['redirect' => '/posts'];
@@ -305,10 +308,15 @@ class PostController
             return ['redirect' => "/posts/{$id}/edit"];
         }
 
-        $this->postModel->update($id, $data);
+        $updated = $this->postModel->update($id, $data);
+
+        if ($updated && $status === 'published'){
+            $this->postModel->publish($id);
+        }
 
         if (
-            $featuredImage !== $oldFeaturedImage
+            $updated
+            && $featuredImage !== $oldFeaturedImage
             && $oldFeaturedImage
         ) {
             $oldFile = __DIR__ . '/../../public/' . $oldFeaturedImage;

@@ -435,6 +435,24 @@ class PostControllerTest extends TestCase
         $this->assertCount(1, $result['data']['posts']);
 
         unset($_GET['page']);
+    }
 
+    public function test_show_returns_seo_meta_data(): void
+    {
+        $this->postModel->create([
+            'user_id'  => $this->testUserId,
+            'title'    => 'SEO Test Article',
+            'slug'     => 'seo-test-article',
+            'body'     => str_repeat('Konten SEO test. ', 10),
+            'excerpt'  => 'Deskripsi SEO untuk artikel.',
+            'status'   => 'published',
+        ]);
+        $result = $this->controller->show('seo-test-article');
+
+        $this->assertSame('SEO Test Article', $result['data']['meta']['title']);
+        $this->assertSame(
+            'Deskripsi SEO untuk artikel.',
+            $result['data']['meta']['description']
+        );
     }
 }

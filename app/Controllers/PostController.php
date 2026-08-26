@@ -42,12 +42,12 @@ class PostController
     public function publishedIndex(): array
     {
         $rawPage = $_GET['page'] ?? '1';
-        $page = ctype_digit((string) $rawPage)? max(1, (int) $rawPage): 1;
+        $page = ctype_digit((string) $rawPage) ? max(1, (int) $rawPage) : 1;
         $result = $this->postModel->getPublished($page);
 
         if ($result['total_pages'] > 0 && $page > $result['total_pages']) {
-        $result = $this->postModel->getPublished($result['total_pages']);
-    }
+            $result = $this->postModel->getPublished($result['total_pages']);
+        }
 
         return [
             'view' => 'posts/published_index',
@@ -55,6 +55,10 @@ class PostController
                 'posts'       => $result['data'],
                 'pagination'  => $result,
                 'pageTitle'   => 'Blog',
+                'meta' => [
+                    'title' => 'Blog',
+                    'description' => 'Baca artikel terbaru dari Blog CMS.',
+                ],
             ],
         ];
     }
@@ -115,6 +119,14 @@ class PostController
         return [
             'view' => 'posts/show',
             'data' => [
+                'meta' => [
+                    'title' => $post['title'],
+                    'description' => mb_substr(
+                        strip_tags($post['excerpt'] ?? ''),
+                        0,
+                        160
+                    ),
+                ],
                 'post'      => $post,
                 'pageTitle' => $post['title'],
                 'readingTime' => PostModel::estimateReadingTime($post['body']),
@@ -212,7 +224,7 @@ class PostController
         }
 
         $newPostId = $this->postModel->create($data);
-        if($status === 'published'){
+        if ($status === 'published') {
             $this->postModel->publish($newPostId);
         }
 
@@ -316,7 +328,7 @@ class PostController
 
         $updated = $this->postModel->update($id, $data);
 
-        if ($updated && $status === 'published'){
+        if ($updated && $status === 'published') {
             $this->postModel->publish($id);
         }
 

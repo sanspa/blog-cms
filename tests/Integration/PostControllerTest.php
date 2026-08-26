@@ -415,4 +415,26 @@ class PostControllerTest extends TestCase
         $this->assertCount(1, $result['data']['posts']);
         $this->assertEquals('My Post', $result['data']['posts'][0]['title']);
     }
+
+    public function test_published_index_falls_back_to_last_page_when_page_exceeds_total(): void
+    {
+        $id = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Only Published Post',
+            'slug'    => 'only-published-post',
+            'body'    => str_repeat('Konten satu-satunya. ', 10),
+            'status'  => 'draft',
+        ]);
+        $this->postModel->publish($id);
+
+        $_GET['page'] = '99';
+
+        $result = $this->controller->publishedIndex();
+
+        $this->assertSame(1, $result['data']['pagination']['page']);
+        $this->assertCount(1, $result['data']['posts']);
+
+        unset($_GET['page']);
+
+    }
 }

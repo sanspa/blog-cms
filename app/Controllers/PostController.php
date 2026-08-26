@@ -41,8 +41,13 @@ class PostController
      */
     public function publishedIndex(): array
     {
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $rawPage = $_GET['page'] ?? '1';
+        $page = ctype_digit((string) $rawPage)? max(1, (int) $rawPage): 1;
         $result = $this->postModel->getPublished($page);
+
+        if ($result['total_pages'] > 0 && $page > $result['total_pages']) {
+        $result = $this->postModel->getPublished($result['total_pages']);
+    }
 
         return [
             'view' => 'posts/published_index',

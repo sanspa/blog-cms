@@ -1,6 +1,10 @@
 # Dependencies
 /vendor/
 
+#data
+/public/uploads/*
+!/public/uploads/.gitkeep
+
 # Environment (JANGAN commit secrets)
 .env
 

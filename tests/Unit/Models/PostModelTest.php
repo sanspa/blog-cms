@@ -436,4 +436,48 @@ class PostModelTest extends TestCase
         $this->assertNotEmpty($result['data']);
         $this->assertSame('post-b', $result['data'][0]['slug']);
     }
+
+    public function test_get_published_paginates_with_correct_metadata(): void
+    {
+        for ($i = 1; $i <= 15; $i++) {
+            $id = $this->postModel->create([
+                'user_id'  => $this->testUserId,
+                'title'   => "Post PAgination {$i}",
+                'slug'   => "post-pagination-{$i}",
+                'body'  => str_repeat('Konten pagination, ', 10),
+                'status' => 'draft',
+            ]);
+            $this->postModel->publish($id);
+        }
+
+        $page1 = $this->postModel->getPublished(1, 10);
+
+        $this->assertCount(10, $page1['data']);
+        $this->assertSame(15, $page1['total']);
+        $this->assertSame(2, $page1['total_pages']);
+        $this->assertSame(1, $page1['page']);
+
+        $page2 = $this->postModel->getPublished(2, 10);
+
+        $this->assertCount(5, $page2['data']);
+        $this->assertSame(2, $page2['page']);
+    }
+
+    public function test_get_published_returns_empty_data_when_page_exceeds_total(): void
+    {
+        $id = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Single Published',
+            'slug'    => 'single-published',
+            'body'    => str_repeat('Konten satu. ', 10),
+            'status'  => 'draft',
+        ]);
+        $this->postModel->publish($id);
+
+        $result = $this->postModel->getPublished(99, 10);
+
+        $this->assertSame([], $result['data']);
+        $this->assertSame(1, $result['total']);
+        $this->assertSame(99, $result['page']);
+    }    
 }

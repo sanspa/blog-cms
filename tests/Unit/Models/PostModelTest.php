@@ -479,5 +479,28 @@ class PostModelTest extends TestCase
         $this->assertSame([], $result['data']);
         $this->assertSame(1, $result['total']);
         $this->assertSame(99, $result['page']);
-    }    
+    }
+
+    public function test_reading_time_for_short_text_is_at_least_one_minute(): void
+    {
+        $minutes = PostModel::estimateReadingTime('short text');
+
+        $this->assertSame(1, $minutes);
+    }
+
+    public function test_reading_time_for_400_words_is_two_minutes(): void
+    {
+        $body = str_repeat('word ', 400);
+
+        $minutes = PostModel::estimateReadingTime($body);
+
+        $this->assertSame(2, $minutes);
+    }
+
+    public function test_reading_time_for_empty_text_is_one_minute(): void
+    {
+        $minutes = PostModel::estimateReadingTime('');
+
+        $this->assertSame(1, $minutes);
+    }
 }

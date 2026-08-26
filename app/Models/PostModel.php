@@ -332,4 +332,11 @@ class PostModel
 
         return $stmt->execute([':id' => $id]);
     }
+
+    public static function estimateReadingTime(string $body): int
+    {
+        $wordCount = str_word_count(strip_tags($body));
+
+        return max(1, (int) ceil($wordCount / 200));
+    }
 }

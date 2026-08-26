@@ -117,6 +117,7 @@ class PostController
             'data' => [
                 'post'      => $post,
                 'pageTitle' => $post['title'],
+                'readingTime' => PostModel::estimateReadingTime($post['body']),
             ],
         ];
     }

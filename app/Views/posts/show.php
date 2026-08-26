@@ -7,6 +7,7 @@
         <span>Oleh: <?= htmlspecialchars($post['author_name']) ?></span>
         <span><?= date('d F Y', strtotime($post['created_at'])) ?></span>
         <span class="badge badge-<?= $post['status'] ?>"><?= ucfirst($post['status']) ?></span>
+        <span>± <?= $readingTime ?> menit baca</span>
     </div>
 
     <?php if (!empty($post['featured_image'])): ?>

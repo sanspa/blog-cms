@@ -1,34 +1,45 @@
-## STATUS SNAPSHOT - Blog CMS (Sprint 4.5)
+## STATUS SNAPSHOT - Blog CMS (Sprint 5)
 
-Snapshot terakhir: 2026-08-19
+Snapshot terakhir: 2026-09-06
 
 ### ✅ SELESAI
-- Dynamic routing untuk `{id}` (integer) dan `{slug}` (string), termasuk capture parameter.
-- Parameter route diteruskan ke handler dan middleware.
-- HTTP 404 untuk route yang tidak ditemukan.
-- Helper `App::render()` untuk rendering view dengan layout dan flash message.
-- Refactor route post agar memakai helper render, termasuk create, read, update, dan delete.
-- Perbaikan action form create/edit agar cocok dengan route POST yang benar.
-- Dashboard tersinkron dengan `PostController::dashboard()` dan `PostModel::getDashboardStats()`.
-- Upload gambar baru saat edit artikel mengganti path gambar lama dan menghapus file lama setelah update berhasil.
-- Test router minimal 6 kasus dan seluruh suite PHPUnit terakhir dilaporkan green.
-- Bug kecil yang sudah diperbaiki: redirect `Location`, typo/tag view, serta beberapa masalah state session test.
-- File snapshot status proyek diperbarui.
+- `AuthorMiddleware` full dependency injection: konstruktor menerima `PostModel`, tanpa fallback membuat `Database` sendiri.
+- Router (`App::run()`) mendukung middleware berbentuk class-string (static) maupun object instance sekaligus.
+- Test dashboard statistik (`total_posts`, `published_posts`, `draft_posts`, `recent_posts`, author tanpa post) di `PostControllerTest`.
+- Perbaikan urutan hapus file lama saat upload pengganti: file lama hanya dihapus setelah `PostModel::update()` benar-benar berhasil.
+- Test upload pengganti: path baru tersimpan, file lama tetap ada bila tidak ada upload baru.
+- `published_at` flow: kolom baru via migration terpisah, `PostModel::publish()` mengisi status + timestamp sekali (idempotent lewat `COALESCE`), `getPublished()` terurut `published_at DESC`.
+- `store()` dan `update()` memanggil `publish()` saat status `published`, sehingga `published_at` selalu konsisten baik dari create langsung maupun draft→publish.
+- Pagination publik penuh di `/blog`: validasi `page` eksplisit (`ctype_digit`), fallback ke halaman terakhir bila `page` melebihi total, metadata pagination lengkap.
+- Reading time estimation (`PostModel::estimateReadingTime()`) tampil di halaman detail post.
+- SEO meta dasar (`title`, `description`) untuk halaman list publik dan detail post, dirender lewat blok `$meta` di layout dengan `htmlspecialchars()`.
+- Bug fix: `update()` sebelumnya menimpa `excerpt` menjadi `NULL` karena tidak menyertakan key `excerpt` di data update; sekarang mempertahankan excerpt lama atau generate ulang dari body jika kosong.
+- Global error handler (`App\Core\ErrorHandler`): `set_exception_handler`/`set_error_handler` terdaftar di bootstrap, mode `APP_DEBUG` true/false menentukan detail vs pesan generik, exception selalu dicatat ke `logs/app.log`.
+- Secure session cookie berbasis `APP_ENV`: `secure=true` otomatis saat `APP_ENV=production`, fallback aman (`production`) bila env tidak diset.
+- Smoke test E2E manual lulus: register → login → create draft → edit + ganti gambar + publish → lihat detail publik by slug (reading time & meta description tampil) → draft tidak tampil ke guest namun owner bisa preview → non-owner ditolak akses edit → delete → pagination `/blog?page=n` dan fallback halaman terakhir.
+- Seluruh suite PHPUnit hijau: 91 test, 210 assertion.
 
 ### 🔨 SEDANG DIKERJAKAN
-- Harmonisasi penuh Dependency Injection pada `AuthorMiddleware`; saat ini middleware masih static dan memiliki fallback membuat `Database` sendiri.
-- Manual smoke test seluruh route melalui browser setelah commit.
-- Test khusus upload gambar pengganti dan test rendering dashboard belum menjadi coverage terpisah.
+- Belum ada custom error page per status code (404/403/500 halaman khusus) — saat ini 404 masih HTML polos dari router, error 500 masih pesan generik tanpa styling. Direncanakan masuk Sprint 6.
+- Belum ada rate limiting login dan CSP header — direncanakan Sprint 6.
+- Belum ada CI otomatis untuk menjalankan PHPUnit dengan database test yang reproducible.
+- Styling tombol/link "Baca selengkapnya" di halaman publik masih berupa teks polos (belum ada class CSS `.read-more` yang didefinisikan) — bukan bug fungsional, hanya utang visual minor.
 
 ### 📝 KEPUTUSAN TEKNIS
 - **Dynamic route memakai associative parameters**: key capture mengikuti nama placeholder (`id`, `slug`) agar named argument lebih jelas dan aman saat route berkembang.
 - **`{id}` wajib numerik**: nilai divalidasi dengan `ctype_digit()` lalu di-cast ke `int`; URI invalid berakhir sebagai route tidak cocok.
 - **`AuthMiddleware` menerima variadic parameters**: middleware autentikasi tidak perlu mengetahui parameter route, tetapi tetap aman dipanggil oleh router.
+- **Middleware bisa berupa class-string atau object**: router mengecek `is_string()` untuk memilih antara pemanggilan static (`Class::handle()`) atau instance (`$obj->handle()`), memungkinkan middleware ber-DI (`AuthorMiddleware`) dan middleware stateless (`AuthMiddleware`) hidup berdampingan.
 - **Controller mengembalikan array response**: action mengembalikan `['view', 'data']` atau `['redirect']`, sedangkan route menangani side effect HTTP.
 - **`App::render()` memusatkan rendering**: menghilangkan duplikasi output buffering, include view, layout, dan flash message di routes.
 - **PDO prepared statements**: query database memakai prepared statement untuk mengurangi risiko SQL injection.
 - **Transaction rollback pada `Tests\TestCase`**: setiap test database diisolasi tanpa meninggalkan data test permanen.
 - **Session flash untuk form flow**: error dan pesan sukses dibawa melewati redirect tanpa mencampur logic HTTP ke model.
+- **`publish()` terpisah dari `update()` umum**: mengisi `published_at` hanya lewat method khusus dan `COALESCE` agar tidak menimpa timestamp publish pertama kali jika dipanggil berulang.
+- **Validasi `page` eksplisit seperti `{id}`**: input non-digit di query string di-fallback ke halaman 1, bukan mengandalkan cast implisit PHP yang kebetulan aman.
+- **Fail-safe untuk `APP_ENV` kosong**: `SessionHelper` fallback ke `'production'` (bukan `'local'`) bila env tidak terbaca, supaya default sistem selalu ke konfigurasi paling aman.
+- **Test yang menyentuh PHP session native dijalankan di proses terpisah** (`#[RunInSeparateProcess]` per method, bukan per class) — dipakai seminimal mungkin, hanya untuk kasus yang benar-benar butuh isolasi global state.
+- **Error handler memisahkan tanggung jawab log vs tampilan**: exception selalu di-log ke file terlepas dari mode debug; tampilan ke user berbeda tergantung `APP_DEBUG`.
 
 ### 📁 ARTIFACT YANG SUDAH JADI
 | File | Deskripsi | Status |
@@ -41,37 +52,39 @@ Snapshot terakhir: 2026-08-19
 | app/Models/UserModel.php | Validasi user, registrasi, hashing, dan verifikasi credential | ✅ |
 | app/Models/PostModel.php | CRUD post, slug, pagination, validasi, dan statistik dashboard | ✅ |
 | app/Middleware/AuthMiddleware.php | Proteksi route untuk user authenticated | ✅ |
-| app/Middleware/AuthorMiddleware.php | Pemeriksaan ownership post | 🔄 DI belum konsisten |
+| app/Middleware/AuthorMiddleware.php | Pemeriksaan ownership post, full DI via constructor | ✅ |
+| app/Core/ErrorHandler.php | Global exception/error handler, mode debug vs produksi, logging ke file | ✅ |
 | routes/web.php | Route public, auth, dashboard, dan post CRUD | ✅ |
-| app/Views/layouts/main.php | Layout utama dan navigasi | ✅ |
+| app/Views/layouts/main.php | Layout utama, navigasi, dan blok meta SEO | ✅ |
 | app/Views/dashboard.php | Dashboard statistik dan artikel terbaru | ✅ |
 | app/Views/posts/create.php | Form create post | ✅ |
 | app/Views/posts/edit.php | Form edit post dan upload gambar | ✅ |
 | app/Views/posts/index.php | Daftar post milik author | ✅ |
-| app/Views/posts/published_index.php | Daftar post publik | ✅ |
-| app/Views/posts/show.php | Detail post dan draft preview owner | ✅ |
-| database/migrations/*.sql | Schema users dan posts | ✅ |
+| app/Views/posts/published_index.php | Daftar post publik dengan pagination | ✅ |
+| app/Views/posts/show.php | Detail post, reading time, draft preview owner | ✅ |
+| database/migrations/*.sql | Schema users, posts, dan kolom published_at | ✅ |
 | tests/AppTest.php | Test static route, dynamic route, 404, handler, dan middleware params | ✅ |
 | tests/Integration/AuthControllerTest.php | Test registrasi controller | ✅ |
 | tests/Integration/LoginFlowTest.php | Test login, logout, dan CSRF login | ✅ |
-| tests/Integration/PostControllerTest.php | Test CRUD, ownership visibility, pagination, CSRF, dan excerpt | ✅ |
+| tests/Integration/PostControllerTest.php | Test CRUD, dashboard, upload replace, published_at, pagination, SEO meta | ✅ |
 | tests/Unit/Middleware/AuthMiddlewareTest.php | Test guest dan authenticated access | ✅ |
-| tests/Unit/Middleware/AuthorMiddlewareTest.php | Test guest, owner, non-owner, dan post tidak ditemukan | ✅ |
+| tests/Unit/Middleware/AuthorMiddlewareTest.php | Test guest, owner, non-owner, post tidak ditemukan (instance DI) | ✅ |
 | tests/Unit/Models/UserModelTest.php | Test registrasi, validasi, hashing, duplikasi, dan credential | ✅ |
-| tests/Unit/Models/PostModelTest.php | Test operasi post dan validasi model | ✅ |
+| tests/Unit/Models/PostModelTest.php | Test CRUD, publish(), pagination, reading time | ✅ |
+| tests/Unit/Core/ErrorHandlerTest.php | Test mode debug/produksi dan logging exception | ✅ |
+| tests/Unit/Core/SessionHelperCookieTest.php | Test secure cookie berbasis APP_ENV (proses terpisah) | ✅ |
 | tests/TestCase.php | Base test dengan database transaction lifecycle | ✅ |
 | tests/DatabaseTest.php | Test koneksi dan operasi Database | ✅ |
 | composer.json | PSR-4 autoload dan dependency PHPUnit | ✅ |
 | phpunit.xml | Konfigurasi test suite PHPUnit | ✅ |
 
-### 🔜 RENCANA SPRINT BERIKUTNYA
-- Refactor `AuthorMiddleware` menjadi object dengan `PostModel` melalui constructor DI.
-- Update router dan test middleware agar memakai instance middleware ter-inject, tanpa fallback koneksi database.
-- Tambahkan test dashboard untuk statistik total, published, draft, dan recent posts.
-- Tambahkan test upload gambar baru saat update, termasuk verifikasi path baru dan penghapusan file lama.
-- Tambahkan E2E/manual smoke test untuk alur register → login → create post → edit/upload → publish → delete.
-- Tambahkan error handler global dan konfigurasi produksi untuk `APP_DEBUG` serta secure session cookie.
-- Tambahkan CI untuk menjalankan PHPUnit dengan database test yang reproducible.
+### 🔜 RENCANA SPRINT BERIKUTNYA (Sprint 6 — Security & Error Handling)
+- Custom error page per status code (404/403/500) dengan styling, bukan HTML polos.
+- Rate limiting untuk percobaan login.
+- CSP header dan audit header keamanan lainnya.
+- Audit XSS dan prepared statement menyeluruh di seluruh view.
+- CI otomatis untuk menjalankan PHPUnit dengan database test yang reproducible.
+- Styling `.read-more` dan tombol aksi lain di halaman publik (utang visual minor).
 
 ### 📌 STANDAR & CONVENTION
 - Namespace `App\{Feature}`; class memakai PascalCase dan method/property memakai camelCase.

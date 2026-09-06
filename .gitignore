@@ -1,6 +1,10 @@
 # Dependencies
 /vendor/
 
+#data
+/public/uploads/*
+!/public/uploads/.gitkeep
+
 # Environment (JANGAN commit secrets)
 .env
 
@@ -19,3 +23,6 @@ Thumbs.db
 
 # Logs
 *.log
+# Application logs
+/logs/*
+!/logs/.gitkeep

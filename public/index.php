@@ -4,11 +4,24 @@ declare(strict_types=1);
 
 use App\Core\App;
 use App\Core\Database;
+use App\Core\ErrorHandler;
 use App\Core\SessionHelper;
 
 //Autoload
 require_once __DIR__. '/../vendor/autoload.php';
 
+$appConfig = require __DIR__ . '/../config/config.php';
+$debug = filter_var(
+    $appConfig['app_debug'],
+    FILTER_VALIDATE_BOOLEAN
+);
+
+$errorHandler = new ErrorHandler(
+    $debug,
+    __DIR__ . '/../logs/app.log'
+);
+
+$errorHandler->register();
 //Start session dengan konfigurasi aman
 SessionHelper::start();
 

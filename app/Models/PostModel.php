@@ -161,7 +161,7 @@ class PostModel
                 FROM posts p
                 JOIN users u ON p.user_id = u.id
                 WHERE p.status = 'published'
-                ORDER BY p.created_at DESC
+                ORDER BY p.published_at DESC, p.created_at DESC
                 LIMIT :limit OFFSET :offset";
 
         $stmt = $this->db->prepare($sql);
@@ -304,7 +304,7 @@ class PostModel
         $publishedPosts = (int) $publishedStatement->fetchColumn();
 
         $recentStatement = $this->db->prepare(
-            'SELECT id, title, slug, status, created_at
+            'SELECT id, user_id, title, slug, status, created_at
             FROM posts
             WHERE user_id = :user_id
             ORDER BY created_at DESC
@@ -314,11 +314,29 @@ class PostModel
         $recentStatement->execute([':user_id' => $userId]);
 
         return [
-        'total_posts' => $totalPosts,
-        'published_posts' => $publishedPosts,
-        'draft_posts' => $totalPosts - $publishedPosts,
-        'recent_posts' => $recentStatement->fetchAll(PDO::FETCH_ASSOC),
+            'total_posts' => $totalPosts,
+            'published_posts' => $publishedPosts,
+            'draft_posts' => $totalPosts - $publishedPosts,
+            'recent_posts' => $recentStatement->fetchAll(PDO::FETCH_ASSOC),
         ];
     }
-    
+
+    public function publish(int $id): bool
+    {
+        $sql = "UPDATE posts
+        SET status = 'published',
+        published_at = COALESCE(published_at, CURRENT_TIMESTAMP)
+        WHERE id = :id";
+
+        $stmt  = $this->db->prepare($sql);
+
+        return $stmt->execute([':id' => $id]);
+    }
+
+    public static function estimateReadingTime(string $body): int
+    {
+        $wordCount = str_word_count(strip_tags($body));
+
+        return max(1, (int) ceil($wordCount / 200));
+    }
 }

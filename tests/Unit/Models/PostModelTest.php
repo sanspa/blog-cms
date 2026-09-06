@@ -386,4 +386,121 @@ class PostModelTest extends TestCase
         $slug = $this->postModel->generateUniqueSlug('Héllo Wörld! @#$%');
         $this->assertMatchesRegularExpression('/^[a-z0-9\-]+$/', $slug);
     }
+
+    public function test_publish_sets_status_and_published_at(): void
+    {
+        $postId = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Draft Publish Test',
+            'slug'    => 'draft-publish-test',
+            'body'    => str_repeat('Konten draft publish. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $before = $this->postModel->findById($postId);
+        $this->assertSame('draft', $before['status']);
+        $this->assertNull($before['published_at']);
+
+        $isPublihed = $this->postModel->publish($postId);
+        $this->assertTrue($isPublihed);
+
+        $after = $this->postModel->findById($postId);
+        $this->assertSame('published', $after['status']);
+        $this->assertNotNull($after['published_at']);
+    }
+
+    public function test_get_published_orders_by_published_at_desc(): void
+    {
+        $id1 = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Post A',
+            'slug'    => 'post-a',
+            'body'    => str_repeat('Konten A. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $id2 = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Post B',
+            'slug'    => 'post-b',
+            'body'    => str_repeat('Konten B. ', 10),
+            'status'  => 'draft',
+        ]);
+
+        $this->postModel->publish($id1);
+        usleep(1_100_000); // 1.1 detik biar timestamp beda
+        $this->postModel->publish($id2);
+
+        $result = $this->postModel->getPublished(1, 10);
+
+        $this->assertNotEmpty($result['data']);
+        $this->assertSame('post-b', $result['data'][0]['slug']);
+    }
+
+    public function test_get_published_paginates_with_correct_metadata(): void
+    {
+        for ($i = 1; $i <= 15; $i++) {
+            $id = $this->postModel->create([
+                'user_id'  => $this->testUserId,
+                'title'   => "Post PAgination {$i}",
+                'slug'   => "post-pagination-{$i}",
+                'body'  => str_repeat('Konten pagination, ', 10),
+                'status' => 'draft',
+            ]);
+            $this->postModel->publish($id);
+        }
+
+        $page1 = $this->postModel->getPublished(1, 10);
+
+        $this->assertCount(10, $page1['data']);
+        $this->assertSame(15, $page1['total']);
+        $this->assertSame(2, $page1['total_pages']);
+        $this->assertSame(1, $page1['page']);
+
+        $page2 = $this->postModel->getPublished(2, 10);
+
+        $this->assertCount(5, $page2['data']);
+        $this->assertSame(2, $page2['page']);
+    }
+
+    public function test_get_published_returns_empty_data_when_page_exceeds_total(): void
+    {
+        $id = $this->postModel->create([
+            'user_id' => $this->testUserId,
+            'title'   => 'Single Published',
+            'slug'    => 'single-published',
+            'body'    => str_repeat('Konten satu. ', 10),
+            'status'  => 'draft',
+        ]);
+        $this->postModel->publish($id);
+
+        $result = $this->postModel->getPublished(99, 10);
+
+        $this->assertSame([], $result['data']);
+        $this->assertSame(1, $result['total']);
+        $this->assertSame(99, $result['page']);
+    }
+
+    public function test_reading_time_for_short_text_is_at_least_one_minute(): void
+    {
+        $minutes = PostModel::estimateReadingTime('short text');
+
+        $this->assertSame(1, $minutes);
+    }
+
+    public function test_reading_time_for_400_words_is_two_minutes(): void
+    {
+        $body = str_repeat('word ', 400);
+
+        $minutes = PostModel::estimateReadingTime($body);
+
+        $this->assertSame(2, $minutes);
+    }
+
+    public function test_reading_time_for_empty_text_is_one_minute(): void
+    {
+        $minutes = PostModel::estimateReadingTime('');
+
+        $this->assertSame(1, $minutes);
+    }
 }

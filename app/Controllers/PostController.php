@@ -41,8 +41,13 @@ class PostController
      */
     public function publishedIndex(): array
     {
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $rawPage = $_GET['page'] ?? '1';
+        $page = ctype_digit((string) $rawPage) ? max(1, (int) $rawPage) : 1;
         $result = $this->postModel->getPublished($page);
+
+        if ($result['total_pages'] > 0 && $page > $result['total_pages']) {
+            $result = $this->postModel->getPublished($result['total_pages']);
+        }
 
         return [
             'view' => 'posts/published_index',
@@ -50,6 +55,10 @@ class PostController
                 'posts'       => $result['data'],
                 'pagination'  => $result,
                 'pageTitle'   => 'Blog',
+                'meta' => [
+                    'title' => 'Blog',
+                    'description' => 'Baca artikel terbaru dari Blog CMS.',
+                ],
             ],
         ];
     }
@@ -110,8 +119,17 @@ class PostController
         return [
             'view' => 'posts/show',
             'data' => [
+                'meta' => [
+                    'title' => $post['title'],
+                    'description' => mb_substr(
+                        strip_tags($post['excerpt'] ?? ''),
+                        0,
+                        160
+                    ),
+                ],
                 'post'      => $post,
                 'pageTitle' => $post['title'],
+                'readingTime' => PostModel::estimateReadingTime($post['body']),
             ],
         ];
     }
@@ -205,7 +223,10 @@ class PostController
             $data['excerpt'] = mb_substr(strip_tags($body), 0, 200) . '...';
         }
 
-        $this->postModel->create($data);
+        $newPostId = $this->postModel->create($data);
+        if ($status === 'published') {
+            $this->postModel->publish($newPostId);
+        }
 
         SessionHelper::flash('flash_message', 'Artikel berhasil disimpan.');
         return ['redirect' => '/posts'];
@@ -289,6 +310,7 @@ class PostController
             'title'          => $title,
             'slug'           => $slug,
             'body'           => $body,
+            'excerpt'        => $existingPost['excerpt'] ?? null,
             'featured_image' => $featuredImage,
             'status'         => $status,
         ];
@@ -305,10 +327,20 @@ class PostController
             return ['redirect' => "/posts/{$id}/edit"];
         }
 
-        $this->postModel->update($id, $data);
+        // Auto-generate excerpt ulang jika kosong (mis. body berubah signifikan)
+        if (empty($data['excerpt'])) {
+            $data['excerpt'] = mb_substr(strip_tags($body), 0, 200) . '...';
+        }
+
+        $updated = $this->postModel->update($id, $data);
+
+        if ($updated && $status === 'published') {
+            $this->postModel->publish($id);
+        }
 
         if (
-            $featuredImage !== $oldFeaturedImage
+            $updated
+            && $featuredImage !== $oldFeaturedImage
             && $oldFeaturedImage
         ) {
             $oldFile = __DIR__ . '/../../public/' . $oldFeaturedImage;

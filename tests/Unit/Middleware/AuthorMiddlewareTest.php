@@ -15,6 +15,7 @@ class AuthorMiddlewareTest extends TestCase
 {
     private UserModel $userModel;
     private PostModel $postModel;
+    private AuthorMiddleware $middleware;
     private int $ownerId;
     private int $otherUserId;
     private int $ownedPostId;
@@ -35,6 +36,7 @@ class AuthorMiddlewareTest extends TestCase
         // Gunakan $this->db dari parent — BUKAN new Database($config)
         $this->userModel = new UserModel($this->db);
         $this->postModel = new PostModel($this->db);
+        $this->middleware = new AuthorMiddleware($this->postModel);
 
         // Buat dua user
         $result = $this->userModel->register('owner', 'owner@test.com', 'Password123!');
@@ -70,7 +72,7 @@ class AuthorMiddlewareTest extends TestCase
         unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email']);
 
 
-        $result = AuthorMiddleware::handle($this->ownedPostId, $this->postModel);
+        $result = $this->middleware->handle($this->ownedPostId);
 
         $this->assertNotNull($result);
         $this->assertEquals('/login', $result['redirect']);
@@ -83,7 +85,7 @@ class AuthorMiddlewareTest extends TestCase
         $_SESSION['email'] = 'owner@test.com';
         $savedPostId = $this->postModel->findById($this->ownedPostId);
 
-        $result = AuthorMiddleware::handle($this->ownedPostId, $this->postModel);
+        $result = $this->middleware->handle($this->ownedPostId);
         $this->assertEquals($savedPostId['user_id'], $this->ownerId);
         $this->assertNull($result);
     }
@@ -95,7 +97,7 @@ class AuthorMiddlewareTest extends TestCase
         $_SESSION['email'] = 'other@test.com';
 
 
-        $result = AuthorMiddleware::handle($this->ownedPostId);
+        $result = $this->middleware->handle($this->ownedPostId);
 
         $this->assertNotNull($result);
         $this->assertEquals('/posts', $result['redirect']);
@@ -107,7 +109,7 @@ class AuthorMiddlewareTest extends TestCase
         $_SESSION['username'] = 'owner';
         $_SESSION['email'] = 'owner@test.com';
 
-        $result = AuthorMiddleware::handle(99999);
+        $result = $this->middleware->handle(99999);
 
         $this->assertNotNull($result);
         $this->assertEquals('/posts', $result['redirect']);

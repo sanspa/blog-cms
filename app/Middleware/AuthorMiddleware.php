@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
-use App\Core\Database;
+
 use App\Core\SessionHelper;
 use App\Models\PostModel;
 
 class AuthorMiddleware
 {
+    public function __construct(private PostModel $posts)
+    {
+
+    }
     /**
      * Cek apakah user yang login adalah pemilik post.
      *
      * @param int $id ID post yang diakses
      * @return array|null Null jika authorized, array redirect jika tidak
      */
-    public static function handle(int $id, ?PostModel $postModel = null): ?array
+    public function handle(int $id): ?array
     {
         SessionHelper::start();
 
@@ -26,13 +30,7 @@ class AuthorMiddleware
             return ['redirect' => '/login'];
         }
 
-        // Cek kepemilikan post
-        if ($postModel === null) {
-            $config = require __DIR__ . '/../../config/database.php';
-            $database = new Database($config);
-            $postModel = new PostModel($database);
-        }
-        $post = $postModel->findById($id);
+        $post = $this->posts->findById($id);
 
         if (!$post) {
             SessionHelper::flash('flash_message', 'Artikel tidak ditemukan.');

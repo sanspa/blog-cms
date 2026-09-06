@@ -310,6 +310,7 @@ class PostController
             'title'          => $title,
             'slug'           => $slug,
             'body'           => $body,
+            'excerpt'        => $existingPost['excerpt'] ?? null,
             'featured_image' => $featuredImage,
             'status'         => $status,
         ];
@@ -324,6 +325,11 @@ class PostController
                 'status' => $status,
             ]);
             return ['redirect' => "/posts/{$id}/edit"];
+        }
+
+        // Auto-generate excerpt ulang jika kosong (mis. body berubah signifikan)
+        if (empty($data['excerpt'])) {
+            $data['excerpt'] = mb_substr(strip_tags($body), 0, 200) . '...';
         }
 
         $updated = $this->postModel->update($id, $data);

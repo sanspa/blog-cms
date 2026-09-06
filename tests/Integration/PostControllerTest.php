@@ -455,4 +455,26 @@ class PostControllerTest extends TestCase
             $result['data']['meta']['description']
         );
     }
+
+    public function test_update_preserves_excerpt_when_body_unchanged_in_form(): void
+{
+    $postId = $this->postModel->create([
+        'user_id' => $this->testUserId,
+        'title'   => 'Excerpt Preserve Test',
+        'slug'    => 'excerpt-preserve-test',
+        'body'    => str_repeat('Konten asli. ', 10),
+        'excerpt' => 'Excerpt asli yang sudah ada.',
+        'status'  => 'draft',
+    ]);
+
+    $_POST['title'] = 'Excerpt Preserve Test Updated';
+    $_POST['body'] = str_repeat('Konten asli yang diperbarui. ', 10);
+    $_POST['status'] = 'published';
+
+    $this->controller->update($postId);
+
+    $post = $this->postModel->findById($postId);
+
+    $this->assertNotEmpty($post['excerpt']);
+}
 }

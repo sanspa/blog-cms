@@ -19,12 +19,14 @@ class SessionHelper
      public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
+            $appEnv = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'production');
+            $isProduction = $appEnv === 'production';
             // Set secure cookie parameters SEBELUM session_start
             session_set_cookie_params([
                 'lifetime' => 0,          // Session cookie (hilang saat browser tutup)
                 'path'     => '/',
                 'domain'   => '',
-                'secure'   => false,       // Set true di production (HTTPS)
+                'secure'   =>  $isProduction,       // Set true di production (HTTPS)
                 'httponly'  => true,       // Cegah JavaScript akses cookie
                 'samesite' => 'Lax',      // Proteksi CSRF cross-site
             ]);
